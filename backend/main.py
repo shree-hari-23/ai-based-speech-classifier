@@ -131,44 +131,20 @@ async def startup_event():
 # Authentication Schemas & Dependencies
 # ==============================================================================
 
-class RegisterRequest(BaseModel):
-    email: str
-    password: str
-    full_name: str
-
-
-class LoginRequest(BaseModel):
-    email: str
-    password: str
-
-
-class TestEmailRequest(BaseModel):
-    email: str
-
-
-class AiChatRequest(BaseModel):
-    message: Optional[str] = ""
-    capability: Optional[str] = "emotion_explainer"
-    context: Optional[Dict[str, Any]] = None
-    history: Optional[List[Dict[str, Any]]] = None
-
-
-class AiExplainRequest(BaseModel):
-    capability: Optional[str] = "emotion_explainer"
-    message: Optional[str] = ""
-    context: Optional[Dict[str, Any]] = None
-
-
-class SendPredictionReportRequest(BaseModel):
-    email: EmailStr
-    predicted_emotion: str
-    confidence: float
-    model: str = "CNN"
-    filename: Optional[str] = "recording.wav"
-    report_lines: Optional[List[str]] = None
-    acoustic_profile: Optional[Dict[str, Any]] = None
-    timeline: Optional[List[Dict[str, Any]]] = None
-    model_comparison: Optional[Dict[str, Any]] = None
+from schemas import (
+    RegisterRequest,
+    LoginRequest,
+    TestEmailRequest,
+    SendPredictionReportRequest,
+    AiChatRequest,
+    AiExplainRequest,
+    UserResponse,
+    AuthSuccessResponse,
+    PredictionResultSchema,
+    HistoryResponseSchema,
+    StatusMessageSchema,
+    ModelName,
+)
 
 
 async def get_current_user_optional(authorization: Optional[str] = Header(None)) -> Optional[Dict[str, Any]]:
@@ -408,6 +384,12 @@ async def predict_emotion(
     Predicts emotion from an uploaded audio file using the selected model (SVM, MLP, or CNN).
     Computes acoustic features, audio quality diagnostics, timeline segments, and saves to database.
     """
+    clean_model = model.strip().upper()
+    if clean_model not in ["CNN", "SVM", "MLP"]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Invalid model '{model}'. Allowed models: CNN, SVM, MLP"
+        )
     temp_path = None
     try:
         temp_path, file_size = await save_temp_upload(file)
@@ -542,6 +524,12 @@ async def process_microphone_recording(
     """
     Dedicated endpoint for processing live microphone speech recordings.
     """
+    clean_model = model.strip().upper()
+    if clean_model not in ["CNN", "SVM", "MLP"]:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Invalid model '{model}'. Allowed models: CNN, SVM, MLP"
+        )
     temp_path = None
     try:
         temp_path, file_size = await save_temp_upload(file)

@@ -478,20 +478,34 @@ IMPORTANT: Output strictly the JSON object, nothing else."""
 
         parsed = json.loads(raw_text.strip())
         
-        # Verify 6-line report
-        gemini_six = parsed.get("six_line_report")
-        if not isinstance(gemini_six, list) or len(gemini_six) != 6:
-            gemini_six = build_six_line_report(context, parsed)
+        # Validate structured Gemini response with Pydantic
+        try:
+            from schemas import GeminiExplanationSchema
+            validated = GeminiExplanationSchema.model_validate(parsed)
+            return {
+                "emotion_explanation": validated.emotion_explanation,
+                "timeline_explanation": validated.timeline_explanation,
+                "model_comparison_explanation": validated.model_comparison_explanation,
+                "audio_quality_explanation": validated.audio_quality_explanation,
+                "personalized_report": validated.personalized_report,
+                "six_line_report": validated.six_line_report,
+                "engine": f"Google Gemini ({GEMINI_MODEL})"
+            }
+        except Exception as val_err:
+            logger.warning(f"Gemini output partially failed Pydantic validation: {val_err}. Utilizing fallback synthesis.")
+            gemini_six = parsed.get("six_line_report")
+            if not isinstance(gemini_six, list) or len(gemini_six) != 6:
+                gemini_six = build_six_line_report(context, parsed)
 
-        return {
-            "emotion_explanation": parsed.get("emotion_explanation") or fallback_bundle["emotion_explanation"],
-            "timeline_explanation": parsed.get("timeline_explanation") or fallback_bundle["timeline_explanation"],
-            "model_comparison_explanation": parsed.get("model_comparison_explanation") or fallback_bundle["model_comparison_explanation"],
-            "audio_quality_explanation": parsed.get("audio_quality_explanation") or fallback_bundle["audio_quality_explanation"],
-            "personalized_report": parsed.get("personalized_report") or fallback_bundle["personalized_report"],
-            "six_line_report": gemini_six,
-            "engine": f"Google Gemini ({GEMINI_MODEL})"
-        }
+            return {
+                "emotion_explanation": parsed.get("emotion_explanation") or fallback_bundle["emotion_explanation"],
+                "timeline_explanation": parsed.get("timeline_explanation") or fallback_bundle["timeline_explanation"],
+                "model_comparison_explanation": parsed.get("model_comparison_explanation") or fallback_bundle["model_comparison_explanation"],
+                "audio_quality_explanation": parsed.get("audio_quality_explanation") or fallback_bundle["audio_quality_explanation"],
+                "personalized_report": parsed.get("personalized_report") or fallback_bundle["personalized_report"],
+                "six_line_report": gemini_six,
+                "engine": f"Google Gemini ({GEMINI_MODEL})"
+            }
     except Exception as e:
         logger.warning(f"Error generating complete AI explanation via Gemini: {e}. Using fallback bundle.")
         return fallback_bundle

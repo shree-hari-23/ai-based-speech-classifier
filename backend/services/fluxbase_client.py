@@ -399,33 +399,33 @@ def init_fluxbase_schema():
     """
     logger.info("Initializing Fluxbase Cloud Database schema...")
 
-    # 1. Users Table
+    # 1. Users Table (MySQL compatible)
     create_users_table = """
     CREATE TABLE IF NOT EXISTS users (
-        id SERIAL PRIMARY KEY,
+        id INT AUTO_INCREMENT PRIMARY KEY,
         email VARCHAR(255) UNIQUE NOT NULL,
         password_hash TEXT NOT NULL,
         full_name VARCHAR(255) NOT NULL,
-        created_at TEXT NOT NULL,
-        last_login TEXT,
-        is_active INTEGER DEFAULT 1
+        created_at VARCHAR(100) NOT NULL,
+        last_login VARCHAR(100),
+        is_active INT DEFAULT 1
     );
     """
 
-    # 2. Prediction History Table
+    # 2. Prediction History Table (MySQL compatible)
     create_history_table = """
     CREATE TABLE IF NOT EXISTS prediction_history (
-        id SERIAL PRIMARY KEY,
+        id INT AUTO_INCREMENT PRIMARY KEY,
         filename VARCHAR(255) NOT NULL,
         file_size BIGINT,
-        duration NUMERIC,
+        duration DECIMAL(6,2),
         predicted_emotion VARCHAR(64) NOT NULL,
-        confidence NUMERIC NOT NULL,
+        confidence DECIMAL(5,2) NOT NULL,
         model_used VARCHAR(64) NOT NULL,
         probabilities TEXT NOT NULL,
         waveform_sample TEXT,
-        created_at TEXT NOT NULL,
-        user_id INTEGER
+        created_at VARCHAR(100) NOT NULL,
+        user_id INT
     );
     """
 
